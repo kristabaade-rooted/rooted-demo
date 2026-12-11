@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rooted | License Check Flow (SAMPLE)</title>
+<style>
+:root{--g:#1F4D3A;--gold:#B08D3C;--red:#C00000;--bg:#F6F4EE}*{box-sizing:border-box}
+body{margin:0;font-family:Helvetica,Arial,sans-serif;background:var(--bg);color:#222;line-height:1.45}
+.demo{background:var(--red);color:#fff;text-align:center;font-weight:600;font-size:13px;padding:6px}
+header{background:#17130f;color:#e6c46a;padding:14px 5vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header b{letter-spacing:3px;font-size:20px}header span{color:#ddd;font-size:13px}
+.tabs{display:flex;gap:4px;padding:14px 5vw 0;flex-wrap:wrap}.tabs button{border:0;background:#ddd;padding:10px 16px;border-radius:6px 6px 0 0;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--g);color:#fff}
+main{background:#fff;margin:0 5vw 40px;padding:24px;border:1px solid #ddd;min-height:420px}
+h2{color:var(--g);margin-top:0}h3{color:var(--g)}
+label{display:block;font-size:12px;font-weight:700;margin:10px 0 3px}
+input,select,textarea{width:100%;max-width:460px;padding:9px;border:1px solid #bbb;border-radius:4px;font-size:14px;font-family:inherit}
+.btn{background:var(--gold);color:#fff;border:0;padding:10px 18px;border-radius:4px;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+.btn.g{background:var(--g)}.btn.r{background:var(--red)}.btn.x{background:#777}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}th{background:var(--g);color:#fff}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;color:#fff}
+.Pending{background:#b8860b}.Active{background:#1d7a3e}.Paused{background:#c05600}.Rejected{background:#800}
+.note{background:#FFF7E0;border-left:4px solid var(--gold);padding:10px 14px;font-size:13px;margin:12px 0}
+.red{color:var(--red);font-weight:700}.box{border:1px solid #ddd;border-radius:6px;padding:14px;margin:10px 0;background:#fafafa}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.ok{color:#1d7a3e;font-weight:700}
+</style></head><body>
+<div class="demo">SAMPLE WORKFLOW DEMO FOR ATTORNEY REVIEW. All businesses and license numbers are fictional. No real OMMA lookup, no real data stored beyond this browser. Not approved by counsel.</div>
+<header><b>ROOTED</b><span>License Check Flow &middot; Oklahoma medical marijuana licensees only</span></header>
+<div class="tabs" id="tabs"></div><main id="main"></main>
+<script>
+const ST='rootedDemo1';
+const seed=()=>({members:[
+{id:1,name:'Red Dirt Farms (sample)',type:'Grower',lic:'DAAA-0000-0001',status:'Active',checked:'2026-12-01',by:'Founder',listings:12},
+{id:2,name:'Prairie Extracts (sample)',type:'Processor',lic:'PAAA-0000-0002',status:'Active',checked:'2026-12-01',by:'Founder',listings:8},
+{id:3,name:'Sooner Greens (sample)',type:'Dispensary',lic:'GAAA-0000-0003',status:'Active',checked:'2026-12-01',by:'Founder',listings:5}],
+log:[],next:4});
+let S=JSON.parse(localStorage.getItem(ST)||'null')||seed();
+const save=()=>localStorage.setItem(ST,JSON.stringify(S));
+const now=()=>new Date().toLocaleString();
+const today=()=>new Date().toISOString().slice(0,10);
+function L(actor,action,m,detail){S.log.unshift({t:now(),actor,action,member:m?m.name:'-',detail});save()}
+let tab='apply';
+const T={apply:'1. Applicant sign-up',review:'2. Founder review',weekly:'3. Weekly check',intro:'4. Introduction gate',log:'5. Audit log',policy:'Policy'};
+function tabs(){document.getElementById('tabs').innerHTML=Object.entries(T).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
+function go(k){tab=k;render()}
+const pill=s=>`<span class="pill ${s}">${s}</span>`;
+function render(){tabs();const m=document.getElementById('main');m.innerHTML=V[tab]()}
+const V={
+apply(){return `<h2>Step 1: Applicant sign-up</h2><p>A business asks for access. Nothing is visible and no introductions are possible until the founder approves.</p>
+<div class="grid"><div><label>Business legal name</label><input id="a_n" placeholder="Fictional name">
+<label>OMMA license number</label><input id="a_l" placeholder="Example: DAAA-0000-0000">
+<label>License type</label><select id="a_t"><option>Grower</option><option>Processor</option><option>Dispensary</option></select>
+<label>Work email</label><input id="a_e" type="email">
+<label><input type="checkbox" id="a_c" style="width:auto"> I confirm my business holds an active OMMA commercial license and I accept the Terms (sample).</label>
+<button class="btn g" onclick="apply()">Submit request</button><div id="a_m" class="ok"></div></div>
+<div class="box"><b>What happens next</b><ol><li>Status is set to <b>Pending</b>. No access.</li><li>Founder checks OMMA Verify by hand and records the result.</li><li>Only an <b>Active</b> result gets access.</li></ol></div></div>`},
+review(){const rows=S.members.map(x=>`<tr><td>${x.name}<br><small>${x.type}</small></td><td>${x.lic}</td><td>${pill(x.status)}</td><td>${x.checked||'-'}<br><small>${x.by||''}</small></td><td>${x.listings} (${x.status=='Active'?'<span class=ok>visible</span>':'<span class=red>hidden</span>'})</td><td><button class="btn g" onclick="openRev(${x.id})">Review</button></td></tr>`).join('');
+return `<h2>Step 2: Founder review</h2><p>Founder looks up each license on OMMA Verify, then records the result here. The AI never decides license status.</p>
+<table><tr><th>Business</th><th>License #</th><th>Status</th><th>Last check</th><th>Listings</th><th></th></tr>${rows}</table><div id="rev"></div>`},
+weekly(){return `<h2>Step 3: Weekly status check</h2><p>Every week, and before each introduction meeting, each member is re-checked. Any result other than Active pauses the member and hides listings automatically.</p>
+<table><tr><th>Business</th><th>Current</th><th>New OMMA Verify result</th></tr>${S.members.filter(x=>x.status!='Rejected').map(x=>`<tr><td>${x.name}</td><td>${pill(x.status)}</td><td><select id="w${x.id}"><option>Active</option><option>Expired</option><option>Suspended</option><option>Revoked</option><option>Surrendered</option><option>Pending renewal</option><option>Could not verify</option></select></td></tr>`).join('')}</table>
+<button class="btn g" onclick="runWeekly()">Record weekly results</button><div id="w_m" class="ok"></div>`},
+intro(){const act=S.members.filter(x=>x.status=='Active');return `<h2>Step 4: Introduction gate</h2><p>Before contact details are released, both sides must be Active and re-checked the same day.</p>
+<label>Requesting member</label><select id="i_a">${S.members.map(x=>`<option value="${x.id}">${x.name} (${x.status})</option>`).join('')}</select>
+<label>Requested member</label><select id="i_b">${S.members.map(x=>`<option value="${x.id}">${x.name} (${x.status})</option>`).join('')}</select>
+<button class="btn g" onclick="intro()">Request introduction</button><div id="i_m"></div><div class="note">Fee note for counsel: introduction pricing is a flat fee, never a percentage of a sale. Rooted never handles product or money.</div>`},
+log(){return `<h2>Step 5: Audit log</h2><p>Every sign-up, check, approval, rejection, override and pause is recorded with who, when and why.</p><button class="btn x" onclick="csv()">Download CSV</button><button class="btn r" onclick="reset()">Reset demo</button>
+<table><tr><th>Time</th><th>Actor</th><th>Action</th><th>Member</th><th>Detail / reason</th></tr>${S.log.map(e=>`<tr><td>${e.t}</td><td>${e.actor}</td><td>${e.action}</td><td>${e.member}</td><td>${e.detail}</td></tr>`).join('')||'<tr><td colspan=5>No entries yet. Use the other tabs.</td></tr>'}</table>`},
+policy(){return `<h2>Policy summary</h2><ul><li>Only <b>Active</b> OMMA licenses qualify. Expired, suspended, revoked, surrendered, pending-renewal or unverifiable licenses are paused.</li><li>Founder personally reviews every sign-up, rejection, dispute and override. Overrides require a written reason and are logged.</li><li>Weekly check plus a check before every introduction meeting.</li><li>Paused members: listings hidden, searches and introductions stop, affected parties told in neutral, dated language.</li><li>A member returns only after a new Active result and founder sign-off.</li><li>AI is used only for matching and summaries, never for license status.</li></ul>
+<div class="note"><span class="red">Open questions for counsel:</span> (6) may status lookups be automated or must they be manual; (7) wording of status alerts; (8) duty of care from running checks; (9) liability from record overrides.</div>`}};
+function apply(){const n=a_n.value.trim(),l=a_l.value.trim();if(!n||!l||!a_c.checked){a_m.textContent='Fill in name, license number and the confirmation box.';a_m.className='red';return}
+const x={id:S.next++,name:n,type:a_t.value,lic:l,status:'Pending',checked:'',by:'',listings:0};S.members.push(x);L('Applicant','Sign-up submitted',x,'Status set to Pending. No access.');a_m.className='ok';a_m.textContent='Request received. Status: Pending. Go to Step 2 to review.';}
+function openRev(id){const x=S.members.find(y=>y.id==id);rev.innerHTML=`<div class="box"><h3>${x.name}: ${x.lic}</h3>
+<label>OMMA Verify result (from your manual lookup)</label><select id="r_s"><option>Active</option><option>Expired</option><option>Suspended</option><option>Revoked</option><option>Surrendered</option><option>Pending renewal</option><option>Could not verify</option></select>
+<label>Reason / notes (required for any override)</label><textarea id="r_r" rows="2"></textarea>
+<button class="btn g" onclick="decide(${id})">Record result</button>
+<button class="btn r" onclick="override(${id})">Override status (requires reason)</button><div id="r_m"></div></div>`}
+function decide(id){const x=S.members.find(y=>y.id==id),r=r_s.value;if(r=='Active'){x.status='Active';L('Founder','Approved: OMMA result Active',x,r_r.value||'Verified on OMMA Verify')}else{x.status=x.status=='Pending'?'Rejected':'Paused';L('Founder',(x.status=='Rejected'?'Rejected':'Paused')+': OMMA result '+r,x,r_r.value||'')}x.checked=today();x.by='Founder';save();render()}
+function override(id){const x=S.members.find(y=>y.id==id),why=r_r.value.trim();if(!why){r_m.innerHTML='<span class="red">A written reason is required for every override.</span>';return}
+const to=prompt('Override to which status? Type Active, Paused or Rejected','Paused');if(!['Active','Paused','Rejected'].includes(to))return;const from=x.status;x.status=to;x.checked=today();x.by='Founder (override)';L('Founder','OVERRIDE '+from+' to '+to,x,why);render()}
+function runWeekly(){let c=0;S.members.forEach(x=>{const e=document.getElementById('w'+x.id);if(!e)return;const r=e.value;const old=x.status;if(r=='Active'){if(x.status=='Paused'){L('System','Weekly check: Active result recorded, founder sign-off needed to restore',x,'Stays Paused until founder approves')}else{L('System','Weekly check: Active',x,'No change')}}else{x.status='Paused';L('System','Weekly check: '+r+' - auto-paused, listings hidden',x,old+' to Paused');c++}x.checked=today();x.by='Weekly check'});save();w_m.textContent=c+' member(s) paused automatically. See Step 2 and the audit log.'}
+function intro(){const a=S.members.find(x=>x.id==i_a.value),b=S.members.find(x=>x.id==i_b.value);if(a.id==b.id){i_m.innerHTML='<p class=red>Choose two different members.</p>';return}
+if(a.status!='Active'||b.status!='Active'){const w=[a,b].filter(x=>x.status!='Active').map(x=>x.name+' ('+x.status+')').join(' and ');L('System','Introduction BLOCKED',a,'Not Active: '+w);i_m.innerHTML='<p class=red>Blocked. '+w+' is not Active. Both parties are told in neutral, dated language that the introduction cannot proceed.</p>';return}
+L('System','Introduction approved for scheduling',a,'Between '+a.name+' and '+b.name+'. Both Active; re-check due before meeting.');i_m.innerHTML='<p class=ok>Both members are Active. Introduction can be scheduled. A fresh check runs before the meeting. Contact details are released only after that.</p>'}
+function csv(){const rows=[['Time','Actor','Action','Member','Detail']].concat(S.log.map(e=>[e.t,e.actor,e.action,e.member,e.detail]));const t=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='rooted_audit_log.csv';a.click()}
+function reset(){if(confirm('Reset demo data?')){S=seed();save();render()}}
+render();
+</script></body></html>
